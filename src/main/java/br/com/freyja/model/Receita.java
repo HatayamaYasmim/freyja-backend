@@ -73,4 +73,11 @@ public class Receita {
     @Version
     @Column(name = "version", nullable = false)
     private Long version;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "receita_recorrente_id")
+    private ReceitaRecorrente receitaRecorrente;
+
+    @Column(name = "valor_personalizado", nullable = false)
+    private Boolean valorPersonalizado = false;
 }

@@ -36,4 +36,6 @@ public interface RecebimentoRepository
     findFirstByReceita_IdOrderByDataRecebimentoDescIdDesc(
             Long receitaId
     );
+
+    boolean existsByReceita_Id(Long receitaId);
 }

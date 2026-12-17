@@ -17,6 +17,12 @@ import java.math.BigDecimal;
 import java.time.YearMonth;
 import java.util.List;
 
+import br.com.freyja.dto.receita.AlterarValorPrevistoRequestDTO;
+import br.com.freyja.enums.StatusReceita;
+import br.com.freyja.exception.BusinessConflictException;
+
+import java.util.Objects;
+
 @Service
 public class ReceitaService {
 
@@ -97,4 +103,57 @@ public class ReceitaService {
                 .map(ReceitaResponseDTO::fromEntity)
                 .toList();
     }
+
+    @Transactional
+    public ReceitaResponseDTO alterarValorPrevisto(
+            Long receitaId,
+            Long versaoEsperada,
+            AlterarValorPrevistoRequestDTO request
+    ) {
+        if (request == null
+                || request.valorPrevisto() == null
+                || request.valorPrevisto().signum() <= 0
+                || request.valorPrevisto().scale() > 2
+                || request.valorPrevisto().precision()
+                - request.valorPrevisto().scale() > 13) {
+            throw new IllegalArgumentException(
+                    "Informe um valor previsto válido"
+            );
+        }
+
+        Receita receita = receitaRepository.findById(receitaId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Receita não encontrada: " + receitaId
+                ));
+
+        if (versaoEsperada == null
+                || !Objects.equals(
+                receita.getVersion(),
+                versaoEsperada
+        )) {
+            throw new BusinessConflictException(
+                    "A receita foi alterada. Atualize os dados."
+            );
+        }
+
+        if (receita.getStatus() != StatusReceita.PENDENTE
+                || receita.getValorRecebido().signum() != 0) {
+            throw new BusinessConflictException(
+                    "Somente receitas pendentes e sem recebimentos "
+                            + "podem ter o valor previsto alterado"
+            );
+        }
+
+        receita.setValorPrevisto(request.valorPrevisto());
+
+        if (receita.getReceitaRecorrente() != null) {
+            receita.setValorPersonalizado(true);
+        }
+
+        Receita salva = receitaRepository.saveAndFlush(receita);
+
+        return ReceitaResponseDTO.fromEntity(salva);
+    }
+
+
 }

@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface ReceitaRepository
         extends JpaRepository<Receita, Long> {
@@ -15,5 +16,16 @@ public interface ReceitaRepository
             Long grupoId,
             LocalDate inicio,
             LocalDate fim
+    );
+
+    Optional<Receita> findByReceitaRecorrente_IdAndCompetencia(
+            Long receitaRecorrenteId,
+            LocalDate competencia
+    );
+
+    List<Receita>
+    findByReceitaRecorrente_IdAndCompetenciaGreaterThanEqualOrderByCompetenciaAsc(
+            Long receitaRecorrenteId,
+            LocalDate competenciaInicio
     );
 }

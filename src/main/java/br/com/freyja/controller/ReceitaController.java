@@ -1,6 +1,7 @@
 
 package br.com.freyja.controller;
 
+import br.com.freyja.dto.receita.AlterarValorPrevistoRequestDTO;
 import br.com.freyja.dto.receita.ReceitaRequestDTO;
 import br.com.freyja.dto.receita.ReceitaResponseDTO;
 import br.com.freyja.service.ReceitaService;
@@ -60,4 +61,41 @@ public class ReceitaController {
                 receitaService.listarPorGrupoEMes(grupoId, mes)
         );
     }
+
+
+    @PatchMapping("/{id}/valor-previsto")
+    public ResponseEntity<ReceitaResponseDTO> alterarValorPrevisto(
+            @PathVariable @Positive Long id,
+            @RequestHeader("If-Match") String ifMatch,
+            @Valid @RequestBody
+            AlterarValorPrevistoRequestDTO request
+    ) {
+        Long versao;
+
+        try {
+            if (!ifMatch.matches("\"[0-9]+\"")) {
+                throw new IllegalArgumentException();
+            }
+
+            versao = Long.parseLong(
+                    ifMatch.substring(1, ifMatch.length() - 1)
+            );
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException(
+                    "If-Match deve conter uma versão válida entre aspas"
+            );
+        }
+
+        ReceitaResponseDTO response =
+                receitaService.alterarValorPrevisto(
+                        id,
+                        versao,
+                        request
+                );
+
+        return ResponseEntity.ok()
+                .eTag("\"" + response.version() + "\"")
+                .body(response);
+    }
+
 }
